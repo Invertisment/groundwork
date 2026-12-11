@@ -139,6 +139,23 @@ DIAGRAMS:
 - The rest of this file holds for diagrams too: one that's derivable
   from the code (the module graph, the import directions) is generated
   by the check command, or not drawn.
+- A hand-drawn diagram (a design flow, a pipeline in a doc) restates
+  text, and drifts like any restatement: a stage is added, renamed or
+  rewired in the text, the diagram keeps the old shape, and nothing
+  fails. Readers trust the picture over the prose.
+  - It lives in the same file as the text it summarizes, so a diff to
+    that text shows the diagram next to it.
+  - Every node names something the text names (a heading, a link's
+    text, an identifier), and the reference check (see CHECKS) covers
+    node labels like any other name: a stage renamed or removed in the
+    text breaks it.
+  - Edges can't be checked that way: each one restates a relation the
+    text states, and changing that relation updates the diagram in the
+    same diff, which only review catches. Keep edges to what the text
+    says; a diagram with relations the text doesn't state is a second
+    spec.
+  - The deletion test applies: a diagram that only repeats the list
+    beside it adds nothing.
 
 README:
 - The README is for humans. Each root file has a main reader:
