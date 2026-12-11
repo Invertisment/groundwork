@@ -84,6 +84,52 @@ LAYER SHOULD BE THE BOTTOM-LEVEL CUT:
   language has) is exactly the kind of check an agent can write and a
   human can verify once.
 
+STAGES (a pipeline at the top):
+- A project whose work runs as stages over data (capture, ingest,
+  store, analysis) may cut its top level by stage, mirroring a design
+  doc that lists them. Each stage is a component like any other, with
+  its own layers at the bottom.
+- The contract between two stages is what one writes and the next
+  reads. Its shape has one owner (see REUSE.txt), so the cut decides
+  how that shape is shared:
+  - In-language: one build and one language, stages as package trees
+    (`ingest/capture/core/`). The shape is imported like any core
+    type, and one import checker covers every stage.
+  - Top-level sub-apps: a folder per stage with its own build, and
+    possibly its own language. The shape crosses as a data format, so
+    a contract test on each side (write it, read it back) holds it in
+    place of a shared type.
+- Which one is human-gated, like the first boundary cut, and recorded
+  in GROUNDWORK.md with its reason. A stage can move from one to the
+  other later; that move is a GROUNDWORK.md bullet too.
+- Each stage runs as one step behind one shape shared by all stages: a
+  Runnable-like interface (Java), a func or interface in Go, a task in
+  a scheduler (Airflow, Dagster, cron), a make target. Every stage
+  then starts, fails and reruns the same way, and adding one is adding
+  a step, not a new kind of entry point.
+- A step's contract, like an infra operation's (see INFRA_LAYER.txt
+  CONTRACT REQUIREMENT): what it reads, what it writes, its failure
+  modes, and whether it's idempotent. A batch step over recorded data
+  is idempotent: rerunning it on the same input rewrites the same
+  output, so rebuilding downstream after a logic change is a plain
+  rerun. A long-running step (a recorder, a server) declares how it
+  stops and what a crash leaves behind.
+- The step is glue: an entry point that calls the stage's core and
+  infra, deciding nothing. What runs the steps (the scheduler, a
+  make file, a runner loop) is glue too, and running steps in order
+  is a dispatch, not a decision; once it retries or compensates
+  across stages on domain state, it's a saga (see
+  SAGA_COMPOSITION.txt).
+- How steps get run is left open, per project: called in-process, run
+  as separate processes, or handed to a scheduler that scales workers
+  (a governor sizing a Kubernetes worker pool). A front end (an
+  interactive CLI, a TUI) is one more runner. The guideline only
+  requires the step contract, so the runner can change without
+  touching a stage. The choice, and each change to it, is a
+  GROUNDWORK.md bullet; what the runner needs at scale (queues,
+  quotas, concurrency) is the runtime envelope's (see
+  RUNTIME_ENVELOPE.txt).
+
 ADDING A LAYER:
 - A new layer is justified only by an import-direction rule it adds
   that catches a real mistake (DATA's "core can't import the real
