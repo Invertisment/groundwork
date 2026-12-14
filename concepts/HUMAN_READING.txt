@@ -15,7 +15,8 @@ PROPERTY TEST:
 - Comments and docs stay within a counted budget, so making them
   longer is a decision someone sees.
 - Every source file stays within a line budget, test files within
-  their own.
+  their own, and every visibility unit's source files within one
+  together (BOUNDARIES.txt RE-CUTTING).
 
 WHY:
 - Agents write prose as cheaply as code, and their default is more: a
@@ -203,8 +204,16 @@ CHECKS (mechanical):
   lines, comments at most a ratio R of a file's lines, a source file
   at most F lines and a test file at most T (e.g. 300 and 500: a
   property test's generators and checks run longer than the code
-  they test). The project picks N, M, R, F and T in the check's
-  config. Going over one takes a marker with a reason, counted like
+  they test), and a visibility unit's source files at most P lines
+  together, tests not counted (e.g. 2000). The project picks N, M, R,
+  F, T and P in the check's config. F, T and P count lines without
+  the package line and the import block, so a language that lists
+  every import (Java) gets the same budget for its code. The examples
+  hold for wordy languages too (Go, Java): the budget is what an agent
+  reads, and a wordy line is read as fast as a dense one. Where a file is one unit (a Java class), F is a
+  unit budget: see DECOMPOSITION.txt. Every budget is a check in the
+  check command, with its own tests, never only a GROUNDWORK.md
+  bullet: a number held by nothing drifts. Going over one takes a marker with a reason, counted like
   suppressions (see VERIFICATION.txt ESCAPE HATCHES), and raising a
   budget is a diff someone sees. Crude on purpose: it doesn't judge
   which lines are good, it only makes length a decision rather than a

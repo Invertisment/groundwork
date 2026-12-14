@@ -4,7 +4,7 @@ This repo is not an application — it's a reusable, language-agnostic architect
 
 ## What's here
 
-- `concepts/` — the concept directory: one file per layer or cross-cutting rule, each defining it by a property test (never by example list, never by LOC/file size), with a WHY, what belongs, edge cases, and testing guidance. Read all of them before scaffolding. They're dense on purpose: written for agents, every line a rule. Humans review them, but a skimming human isn't the reader, so don't pad, summarize or restructure them for one.
+- `concepts/` — the concept directory: one file per layer or cross-cutting rule, each defining it by a property test (never by example list, never by LOC/file size; line budgets only prompt a split, see `concepts/HUMAN_READING.txt`), with a WHY, what belongs, edge cases, and testing guidance. Read all of them before scaffolding. They're dense on purpose: written for agents, every line a rule. Humans review them, but a skimming human isn't the reader, so don't pad, summarize or restructure them for one.
 - `RAW_MESSAGES.txt` — the original raw conversation this guideline was distilled from. Historical source material, not authoritative: if it ever conflicts with `concepts/`, `concepts/` wins.
 - `README.md` — one-paragraph orientation for humans.
 
@@ -12,7 +12,7 @@ This repo is not an application — it's a reusable, language-agnostic architect
 
 Everything in the concept directory carries over. These are the rules no concept file states:
 
-- Keep the mechanical / agent-loop / human-gated split explicit per decision: import-direction and purity checks are mechanical; the too-big decompose loop is agent-native; the first boundary cut and the test-spec's faithfulness to the actual requirement stay human-gated.
+- Keep the mechanical / agent-loop / human-gated split explicit per decision: import-direction and purity checks are mechanical; the too-big decompose loop is agent-native; the first boundary cut, each re-cut of a component that grew, and the test-spec's faithfulness to the actual requirement stay human-gated.
 - Never fully vibe the test harness itself — every other layer's correctness claim only holds if the harness verifying it is honest.
 - Every project generated from this guideline has a `GROUNDWORK.md` in its root: a tiny file, short bullets only, recording which guideline commit was applied, the runtime envelope (each target and the limits that bind there, see `concepts/RUNTIME_ENVELOPE.txt`), the design choices made where the guideline is silent or ambiguous (with a one-line reason each), deliberate deviations from the current guideline, and known gaps. Update it whenever such a decision changes. The README mentions it in one line (see `concepts/HUMAN_READING.txt`). [Invertisment/qr-tools](https://github.com/Invertisment/qr-tools)'s is the worked example.
 - A project already on this guideline moves to a newer commit by diffing `concepts/` and this file from the commit its `GROUNDWORK.md` pins, then applying each new or changed rule or recording it as a deviation or known gap. The pin moves only once every one of them is handled, so it never names a commit whose rules the project hasn't dealt with.

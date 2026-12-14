@@ -10,9 +10,14 @@ TRIGGER: EMPIRICAL, NOT ESTIMATED:
 - Do not decide a unit is "too big" in advance from its description,
   LOC, or file size (see BOUNDARIES.txt for the parallel rejection of
   size-based judgment for module cuts — same reasoning applies here).
+  Line budgets (HUMAN_READING.txt CHECKS) don't contradict this: they
+  prompt a split by topic or a re-cut, and never say where it goes.
   A file over its line budget (HUMAN_READING.txt CHECKS) is not a
   unit too big: it splits by topic into sibling files of the same
-  module, each unit moved whole, and no contract changes.
+  module, each unit moved whole, and no contract changes. Except where
+  the language binds a file to one unit (a Java class): there the file
+  is the unit, and going over goes to the architect call below like a
+  failed attempt.
 - Attempt the unit directly first: author test -> author implementation
   -> run test -> retry with the failing assertion, up to N attempts.
   "Too big" is something the attempt reveals, not something guessed
@@ -22,6 +27,79 @@ TRIGGER: EMPIRICAL, NOT ESTIMATED:
   the others it's read off code that exists, not estimated from a
   description, and it goes to DECOMPOSE. No marker gets past it; only
   GROUNDWORK.md can relax it, for the project or a named module.
+- One more, at the component, where every attempt went green: within
+  one visibility unit (BOUNDARIES.txt RE-CUTTING), the graph of which
+  names use which splits into groups that depend one way and share no
+  private name. Growth by accretion fails no test, so without it
+  nothing here fires. The graph comes from the language's type checker
+  (Go's go/types), never from matching names: a local variable shares
+  a name with a package member and draws a use that isn't there. It's read off code that exists, and it goes to a
+  human as a proposed cut, not to DECOMPOSE: what splits is a
+  boundary, not a unit.
+
+CONTEXT COST (observed per task, judged by code):
+- The truest size signal is what a task made the agent read: how far
+  its context grew, from the harness's own count (the transcript's
+  token usage), never the agent's report. A package that keeps
+  carrying it is too big to change cheaply, whatever its line count.
+- Recorded by a hook at each task's end as one structured line
+  (JSONL): the growth, shared out over the folders the task's tool
+  results came from. Numbers only, no text.
+- Judged by code, never by an agent reading the log, which would cost
+  more context still: a gate counts, per package, the tasks over a
+  token threshold it carried most of since its last acknowledgement,
+  and trips at a count (e.g. 2, so one careless read doesn't). The
+  threshold is absolute, not a share of the window, which differs by
+  model. Both live in the gate's config.
+- Delivered as structured output, only when tripped and only on a
+  clean work tree: silent, it costs no context, and a re-cut never
+  lands on unfinished work. A hook runs the gate on each prompt, so it
+  doesn't hang on the agent remembering to.
+- The agent proposes a re-cut from the use graph (BOUNDARIES.txt
+  RE-CUTTING); once the human decides, an acknowledgement line
+  restarts the package's count. A package kept whole is named in the
+  gate's config with its reason.
+- Not in the check command: the log is how agents behaved on one
+  machine, and a check gives the same answer on a clean clone. The
+  gate's own code is tested there like any check.
+
+BUILDING THE CONTEXT GATE (what each harness makes you find):
+- A task starts at a prompt the human typed, not at a message queued
+  while the agent works, nor at a tool result. (Claude Code's
+  transcript: a user line whose origin is human and whose source isn't
+  "queued".)
+- Context size per model call: everything the call read, cached or
+  not. (Claude Code: usage's input, cache-creation and cache-read
+  tokens, summed.) One call can span several transcript lines, sharing
+  one message id: count it once. Subagent lines (Claude Code:
+  isSidechain) are another context: skip them.
+- Growth is the sum of each call's rise over the one before, never the
+  last size minus the first: a compaction mid-task shrinks the context
+  and would cancel what was read.
+- Attribution: each tool result's bytes go to the folders its call
+  named, split evenly. A file tool names its path; a search tool its
+  folder, else where the agent stands. Most reading goes through the
+  shell, so a hook on the file tool alone misses most of it: from a
+  shell command take the words holding a slash or a dot that name an
+  existing path (a glob's folder counts), resolved against where it
+  stands and any cd before them; flags and links then fall out on
+  their own. Pseudo-folders take the rest: outside the repository, a
+  command naming no path, a tool reading none. They never trip.
+- The record: time, prompt id, growth, tokens by folder. The gate
+  counts a prompt recorded twice once, as its last record; a task's
+  carrier is the real folder with the largest share, the first by
+  name on a tie; an acknowledgement line restarts one folder's count.
+- Clean tree: the version control's status, the log itself excluded
+  (and ignored), or the gate's own writes keep it from ever firing.
+- Output: one JSON object, the tripped packages and the next step.
+  A prompt hook's bare JSON stdout may be read as the hook's own
+  instructions: return it in the harness's field for added context
+  (Claude Code: hookSpecificOutput.additionalContext).
+- Threshold: about 10 tokens a line of code, so 20k tokens is about
+  2000 lines, a package budget (HUMAN_READING.txt CHECKS) read whole.
+- Tests: sample transcripts and logs, one case per rule above; then
+  break each rule by hand and see a test fail (VERIFICATION.txt
+  CHECKING THE CHECKS).
 
 THE BOUNDED LOOP (process):
 - Contract before implementation: a signature stub (a throwing

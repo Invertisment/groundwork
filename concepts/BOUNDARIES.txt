@@ -15,6 +15,13 @@ PROPERTY TEST:
   implementing something inside it requires reaching into another
   package's internals, needing data it doesn't own, or creating a
   circular import.
+- A boundary is also wrong if it holds two invariants neither needs to
+  keep true (a generator's "laid out this way" and a judge's "this
+  layout is flyable"): they go to sibling components. Containing
+  everything for an invariant is one half; containing nothing more is
+  the other. Only this half catches a boundary never drawn, which the
+  checks below pass: inside one package internals are free and no
+  import can cycle.
 
 WHY:
 - This is the one part of the whole design that requires actual domain
@@ -141,9 +148,37 @@ ADDING A LAYER:
   project's checker, so the bar is the rule it adds, not how tidy the
   grouping looks.
 
+RE-CUTTING (a component that grew):
+- The unit to cut is the visibility unit: everything that can see a
+  private name (a Go package, which is a folder; a Java package; a
+  Python module). To change a private name safely an agent takes in
+  all of it, so its size is what a change costs to read, whatever the
+  file budget (HUMAN_READING.txt CHECKS).
+- A component splits into sibling components above the layer:
+  `payments/ledger/core/` becomes `payments/ledger/posting/core/` and
+  `payments/ledger/audit/core/`, each with its layers at the bottom.
+  The import checker matches layer segments, so it needs no change, and
+  the ban on cycles (the language's, or the circular-import check)
+  holds the direction between the siblings.
+- Reuse pulls the other way: a private helper is reachable only inside
+  its unit, so new code lands next to it, and moving out costs
+  exporting names. That cost is paid in the cut. Where the language
+  can keep an exported name inside a parent (Go `internal/`, Java
+  module exports), names exported only for a sibling use it.
+- A visibility unit over its line budget (HUMAN_READING.txt CHECKS,
+  P) is a prompt too. The budget only fires it, never picks the cut:
+  that comes from the invariants and the graph of which names use
+  which. A unit over it that holds one invariant stays whole, named
+  with its reason in the check's config and GROUNDWORK.md.
+- Re-cutting is human-gated, like the first cut. Prompts: a new
+  invariant joining a component, the budget above, and
+  DECOMPOSITION.txt's component trigger and CONTEXT COST gate. An agent proposes the cut with the graph behind it; the
+  human decides whether the groups are invariants.
+
 HUMAN-GATED, NOT AUTOMATABLE:
-- Drawing the first boundary. An agent can tell you a boundary is
-  *leaking* (mechanical signal), but not what the boundary *should
-  have been* — that requires knowing the invariant.
+- Drawing the first boundary, and each re-cut (see RE-CUTTING). An
+  agent can tell you a boundary is *leaking* (mechanical signal), but
+  not what the boundary *should have been* — that requires knowing
+  the invariant.
 - Treat a repeated boundary violation as a prompt to re-examine
   whether the invariant was mis-identified, not just a bug to silence.
