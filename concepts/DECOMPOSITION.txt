@@ -10,6 +10,9 @@ TRIGGER: EMPIRICAL, NOT ESTIMATED:
 - Do not decide a unit is "too big" in advance from its description,
   LOC, or file size (see BOUNDARIES.txt for the parallel rejection of
   size-based judgment for module cuts — same reasoning applies here).
+  A file over its line budget (HUMAN_READING.txt CHECKS) is not a
+  unit too big: it splits by topic into sibling files of the same
+  module, each unit moved whole, and no contract changes.
 - Attempt the unit directly first: author test -> author implementation
   -> run test -> retry with the failing assertion, up to N attempts.
   "Too big" is something the attempt reveals, not something guessed

@@ -14,6 +14,8 @@ PROPERTY TEST:
   an identifier) is checked.
 - Comments and docs stay within a counted budget, so making them
   longer is a decision someone sees.
+- Every source file stays within a line budget, test files within
+  their own.
 
 WHY:
 - Agents write prose as cheaply as code, and their default is more: a
@@ -30,6 +32,10 @@ WHY:
 - "Be concise" can't be checked. The checks below make restating and
   length cost something instead, so short prose about intent is the
   cheapest thing to keep green.
+- An agent reads a whole file to change one part of it, so a long
+  file spends its context on what it isn't changing, and agents grow
+  files by appending. A file at 300 lines takes one read and one
+  review; at 1500 it doesn't, and nothing fails on the way there.
 
 FORMATTING:
 - One formatter, shared by the human's editor and the build, so
@@ -194,12 +200,15 @@ CHECKS (mechanical):
   budget, a cap) lives in that check's config, and GROUNDWORK.md
   records why it was chosen and names where it lives.
 - Budgets: the README at most N lines, a comment block at most M
-  lines, comments at most a ratio R of a file's lines. The project
-  picks N, M and R in the check's config. Going over one
-  takes a marker with a reason, counted like suppressions (see
-  VERIFICATION.txt ESCAPE HATCHES), and raising a budget is a diff
-  someone sees. Crude on purpose: it doesn't judge which lines are
-  good, it only makes length a decision rather than a default.
+  lines, comments at most a ratio R of a file's lines, a source file
+  at most F lines and a test file at most T (e.g. 300 and 500: a
+  property test's generators and checks run longer than the code
+  they test). The project picks N, M, R, F and T in the check's
+  config. Going over one takes a marker with a reason, counted like
+  suppressions (see VERIFICATION.txt ESCAPE HATCHES), and raising a
+  budget is a diff someone sees. Crude on purpose: it doesn't judge
+  which lines are good, it only makes length a decision rather than a
+  default.
 - Doc comments match the code they're on: every parameter tag names
   a real parameter, and a function's tags cover all its parameters or
   none. Java has this built in (javadoc -Xdoclint, Checkstyle);
